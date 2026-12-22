@@ -1,0 +1,530 @@
+{
+  "trained_at": "2026-12-22T09:25:24.252730+00:00",
+  "dataset": {
+    "name": "UCI Estimation of Obesity Levels (ID #544)",
+    "source": "Palechor & de la Hoz Manotas (2019), Data in Brief",
+    "rows_raw": 2111,
+    "duplicates_removed": 24,
+    "rows_clean": 2087,
+    "train_rows": 1669,
+    "test_rows": 418,
+    "num_features": 16,
+    "class_counts": {
+      "Insufficient_Weight": 267,
+      "Normal_Weight": 282,
+      "Overweight_Level_I": 276,
+      "Overweight_Level_II": 290,
+      "Obesity_Type_I": 351,
+      "Obesity_Type_II": 297,
+      "Obesity_Type_III": 324
+    },
+    "note": "Exact duplicates removed before stratified 80/20 split and 5-fold cross-validation to prevent data leakage. All metrics below are freshly computed on held-out data."
+  },
+  "full_model": {
+    "model": "XGBoost (16 Features)",
+    "type": "Boosting",
+    "features": "All 16 features",
+    "test_accuracy": 95.69,
+    "cv_accuracy_mean": 97.08,
+    "cv_accuracy_std": 1.0,
+    "macro_f1": 95.65,
+    "weighted_f1": 95.69,
+    "macro_precision": 95.87,
+    "macro_recall": 95.52,
+    "num_trees": 220,
+    "confusion_matrix": [
+      [
+        53,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        53,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        49,
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        54,
+        4,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        70,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        3,
+        57,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        64
+      ]
+    ],
+    "per_class": [
+      {
+        "key": "Insufficient_Weight",
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0,
+        "support": 53
+      },
+      {
+        "key": "Normal_Weight",
+        "precision": 96.4,
+        "recall": 93.0,
+        "f1": 94.6,
+        "support": 57
+      },
+      {
+        "key": "Overweight_Level_I",
+        "precision": 92.5,
+        "recall": 89.1,
+        "f1": 90.7,
+        "support": 55
+      },
+      {
+        "key": "Overweight_Level_II",
+        "precision": 93.1,
+        "recall": 93.1,
+        "f1": 93.1,
+        "support": 58
+      },
+      {
+        "key": "Obesity_Type_I",
+        "precision": 90.9,
+        "recall": 100.0,
+        "f1": 95.2,
+        "support": 70
+      },
+      {
+        "key": "Obesity_Type_II",
+        "precision": 98.3,
+        "recall": 95.0,
+        "f1": 96.6,
+        "support": 60
+      },
+      {
+        "key": "Obesity_Type_III",
+        "precision": 100.0,
+        "recall": 98.5,
+        "f1": 99.2,
+        "support": 65
+      }
+    ],
+    "feature_importances": [
+      {
+        "feature": "Gender",
+        "gain": 10.564,
+        "gain_pct": 29.4,
+        "splits": 297,
+        "splits_pct": 2.1
+      },
+      {
+        "feature": "Weight",
+        "gain": 4.914,
+        "gain_pct": 13.7,
+        "splits": 4105,
+        "splits_pct": 29.7
+      },
+      {
+        "feature": "FCVC",
+        "gain": 3.538,
+        "gain_pct": 9.9,
+        "splits": 795,
+        "splits_pct": 5.8
+      },
+      {
+        "feature": "CAEC",
+        "gain": 2.067,
+        "gain_pct": 5.8,
+        "splits": 266,
+        "splits_pct": 1.9
+      },
+      {
+        "feature": "FAVC",
+        "gain": 1.988,
+        "gain_pct": 5.5,
+        "splits": 228,
+        "splits_pct": 1.6
+      },
+      {
+        "feature": "CALC",
+        "gain": 1.876,
+        "gain_pct": 5.2,
+        "splits": 325,
+        "splits_pct": 2.4
+      },
+      {
+        "feature": "Height",
+        "gain": 1.668,
+        "gain_pct": 4.6,
+        "splits": 2883,
+        "splits_pct": 20.9
+      },
+      {
+        "feature": "family_history_with_overweight",
+        "gain": 1.622,
+        "gain_pct": 4.5,
+        "splits": 214,
+        "splits_pct": 1.5
+      },
+      {
+        "feature": "SMOKE",
+        "gain": 1.256,
+        "gain_pct": 3.5,
+        "splits": 19,
+        "splits_pct": 0.1
+      },
+      {
+        "feature": "NCP",
+        "gain": 1.194,
+        "gain_pct": 3.3,
+        "splits": 502,
+        "splits_pct": 3.6
+      },
+      {
+        "feature": "TUE",
+        "gain": 0.953,
+        "gain_pct": 2.7,
+        "splits": 740,
+        "splits_pct": 5.4
+      },
+      {
+        "feature": "Age",
+        "gain": 0.948,
+        "gain_pct": 2.6,
+        "splits": 1438,
+        "splits_pct": 10.4
+      },
+      {
+        "feature": "CH2O",
+        "gain": 0.933,
+        "gain_pct": 2.6,
+        "splits": 780,
+        "splits_pct": 5.6
+      },
+      {
+        "feature": "FAF",
+        "gain": 0.926,
+        "gain_pct": 2.6,
+        "splits": 855,
+        "splits_pct": 6.2
+      },
+      {
+        "feature": "MTRANS_code",
+        "gain": 0.926,
+        "gain_pct": 2.6,
+        "splits": 281,
+        "splits_pct": 2.0
+      },
+      {
+        "feature": "SCC",
+        "gain": 0.511,
+        "gain_pct": 1.4,
+        "splits": 95,
+        "splits_pct": 0.7
+      }
+    ]
+  },
+  "lifestyle_model": {
+    "model": "XGBoost (Lifestyle-Only)",
+    "type": "Boosting",
+    "features": "14 lifestyle features (no height/weight)",
+    "test_accuracy": 84.69,
+    "cv_accuracy_mean": 85.29,
+    "cv_accuracy_std": 1.56,
+    "macro_f1": 84.39,
+    "weighted_f1": 84.74,
+    "macro_precision": 84.59,
+    "macro_recall": 84.35,
+    "num_trees": 220,
+    "confusion_matrix": [
+      [
+        48,
+        3,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        5,
+        43,
+        3,
+        4,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        44,
+        1,
+        3,
+        0,
+        0
+      ],
+      [
+        1,
+        6,
+        5,
+        40,
+        4,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        3,
+        1,
+        62,
+        2,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        4,
+        1,
+        54,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        63
+      ]
+    ],
+    "feature_importances": [
+      {
+        "feature": "family_history_with_overweight",
+        "gain": 3.66,
+        "gain_pct": 13.3,
+        "splits": 614,
+        "splits_pct": 3.0
+      },
+      {
+        "feature": "Gender",
+        "gain": 3.445,
+        "gain_pct": 12.5,
+        "splits": 958,
+        "splits_pct": 4.6
+      },
+      {
+        "feature": "FCVC",
+        "gain": 3.115,
+        "gain_pct": 11.3,
+        "splits": 1951,
+        "splits_pct": 9.4
+      },
+      {
+        "feature": "CAEC",
+        "gain": 2.592,
+        "gain_pct": 9.4,
+        "splits": 767,
+        "splits_pct": 3.7
+      },
+      {
+        "feature": "SCC",
+        "gain": 1.917,
+        "gain_pct": 7.0,
+        "splits": 205,
+        "splits_pct": 1.0
+      },
+      {
+        "feature": "TUE",
+        "gain": 1.806,
+        "gain_pct": 6.6,
+        "splits": 2319,
+        "splits_pct": 11.2
+      },
+      {
+        "feature": "NCP",
+        "gain": 1.717,
+        "gain_pct": 6.2,
+        "splits": 1908,
+        "splits_pct": 9.2
+      },
+      {
+        "feature": "CALC",
+        "gain": 1.711,
+        "gain_pct": 6.2,
+        "splits": 1003,
+        "splits_pct": 4.8
+      },
+      {
+        "feature": "Age",
+        "gain": 1.587,
+        "gain_pct": 5.8,
+        "splits": 4413,
+        "splits_pct": 21.3
+      },
+      {
+        "feature": "FAVC",
+        "gain": 1.573,
+        "gain_pct": 5.7,
+        "splits": 536,
+        "splits_pct": 2.6
+      },
+      {
+        "feature": "MTRANS_code",
+        "gain": 1.42,
+        "gain_pct": 5.2,
+        "splits": 779,
+        "splits_pct": 3.8
+      },
+      {
+        "feature": "CH2O",
+        "gain": 1.359,
+        "gain_pct": 4.9,
+        "splits": 2368,
+        "splits_pct": 11.4
+      },
+      {
+        "feature": "FAF",
+        "gain": 1.192,
+        "gain_pct": 4.3,
+        "splits": 2809,
+        "splits_pct": 13.6
+      },
+      {
+        "feature": "SMOKE",
+        "gain": 0.447,
+        "gain_pct": 1.6,
+        "splits": 76,
+        "splits_pct": 0.4
+      }
+    ]
+  },
+  "benchmarks": [
+    {
+      "model": "XGBoost (16 Features)",
+      "type": "Boosting",
+      "features": "All 16 features",
+      "test_accuracy": 95.69,
+      "cv_accuracy_mean": 97.08,
+      "cv_accuracy_std": 1.0,
+      "macro_f1": 95.65,
+      "weighted_f1": 95.69,
+      "macro_precision": 95.87,
+      "macro_recall": 95.52
+    },
+    {
+      "model": "Random Forest",
+      "type": "Bagging",
+      "features": "All 16 features",
+      "test_accuracy": 94.74,
+      "cv_accuracy_mean": 95.49,
+      "cv_accuracy_std": 1.33,
+      "macro_f1": 94.56,
+      "weighted_f1": 94.78,
+      "macro_precision": 94.82,
+      "macro_recall": 94.47
+    },
+    {
+      "model": "Extra Trees",
+      "type": "Bagging",
+      "features": "All 16 features",
+      "test_accuracy": 93.54,
+      "cv_accuracy_mean": 94.25,
+      "cv_accuracy_std": 0.53,
+      "macro_f1": 93.46,
+      "weighted_f1": 93.59,
+      "macro_precision": 93.84,
+      "macro_recall": 93.35
+    },
+    {
+      "model": "Decision Tree",
+      "type": "Tree",
+      "features": "All 16 features",
+      "test_accuracy": 91.63,
+      "cv_accuracy_mean": 93.87,
+      "cv_accuracy_std": 0.79,
+      "macro_f1": 91.25,
+      "weighted_f1": 91.53,
+      "macro_precision": 91.41,
+      "macro_recall": 91.24
+    },
+    {
+      "model": "Logistic Regression",
+      "type": "Linear",
+      "features": "All 16 features (scaled)",
+      "test_accuracy": 89.23,
+      "cv_accuracy_mean": 90.28,
+      "cv_accuracy_std": 1.97,
+      "macro_f1": 88.8,
+      "weighted_f1": 89.14,
+      "macro_precision": 88.95,
+      "macro_recall": 89.01
+    },
+    {
+      "model": "XGBoost (Lifestyle-Only)",
+      "type": "Boosting",
+      "features": "14 lifestyle features (no height/weight)",
+      "test_accuracy": 84.69,
+      "cv_accuracy_mean": 85.29,
+      "cv_accuracy_std": 1.56,
+      "macro_f1": 84.39,
+      "weighted_f1": 84.74,
+      "macro_precision": 84.59,
+      "macro_recall": 84.35
+    },
+    {
+      "model": "K-Nearest Neighbors",
+      "type": "Instance",
+      "features": "All 16 features (scaled)",
+      "test_accuracy": 81.34,
+      "cv_accuracy_mean": 82.61,
+      "cv_accuracy_std": 0.77,
+      "macro_f1": 79.69,
+      "weighted_f1": 80.31,
+      "macro_precision": 80.27,
+      "macro_recall": 80.81
+    }
+  ]
+}

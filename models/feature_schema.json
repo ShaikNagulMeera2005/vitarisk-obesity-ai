@@ -1,0 +1,140 @@
+{
+  "class_labels": [
+    "Insufficient_Weight",
+    "Normal_Weight",
+    "Overweight_Level_I",
+    "Overweight_Level_II",
+    "Obesity_Type_I",
+    "Obesity_Type_II",
+    "Obesity_Type_III"
+  ],
+  "full_features": [
+    "Gender",
+    "Age",
+    "Height",
+    "Weight",
+    "family_history_with_overweight",
+    "FAVC",
+    "FCVC",
+    "NCP",
+    "CAEC",
+    "SMOKE",
+    "CH2O",
+    "SCC",
+    "FAF",
+    "TUE",
+    "CALC",
+    "MTRANS_code"
+  ],
+  "lifestyle_features": [
+    "Gender",
+    "Age",
+    "family_history_with_overweight",
+    "FAVC",
+    "FCVC",
+    "NCP",
+    "CAEC",
+    "SMOKE",
+    "CH2O",
+    "SCC",
+    "FAF",
+    "TUE",
+    "CALC",
+    "MTRANS_code"
+  ],
+  "binary_maps": {
+    "Gender": {
+      "Female": 0,
+      "Male": 1
+    },
+    "family_history_with_overweight": {
+      "no": 0,
+      "yes": 1
+    },
+    "FAVC": {
+      "no": 0,
+      "yes": 1
+    },
+    "SMOKE": {
+      "no": 0,
+      "yes": 1
+    },
+    "SCC": {
+      "no": 0,
+      "yes": 1
+    }
+  },
+  "ordinal_maps": {
+    "CAEC": {
+      "no": 0,
+      "Sometimes": 1,
+      "Frequently": 2,
+      "Always": 3
+    },
+    "CALC": {
+      "no": 0,
+      "Sometimes": 1,
+      "Frequently": 2,
+      "Always": 3
+    }
+  },
+  "mtrans_values": [
+    "Automobile",
+    "Bike",
+    "Motorbike",
+    "Public_Transportation",
+    "Walking"
+  ],
+  "medians": {
+    "Gender": 1.0,
+    "Age": 22.85,
+    "Height": 1.7,
+    "Weight": 83.1,
+    "family_history_with_overweight": 1.0,
+    "FAVC": 1.0,
+    "FCVC": 2.4,
+    "NCP": 3.0,
+    "CAEC": 1.0,
+    "SMOKE": 0.0,
+    "CH2O": 2.0,
+    "SCC": 0.0,
+    "FAF": 1.0,
+    "TUE": 0.63,
+    "CALC": 1.0,
+    "MTRANS_code": 3.0
+  },
+  "numeric_ranges": {
+    "Age": {
+      "min": 14.0,
+      "max": 61.0
+    },
+    "Height": {
+      "min": 1.45,
+      "max": 1.98
+    },
+    "Weight": {
+      "min": 39.0,
+      "max": 173.0
+    },
+    "FCVC": {
+      "min": 1.0,
+      "max": 3.0
+    },
+    "NCP": {
+      "min": 1.0,
+      "max": 4.0
+    },
+    "CH2O": {
+      "min": 1.0,
+      "max": 3.0
+    },
+    "FAF": {
+      "min": 0.0,
+      "max": 3.0
+    },
+    "TUE": {
+      "min": 0.0,
+      "max": 2.0
+    }
+  }
+}

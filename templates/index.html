@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ config.app_name }} — {{ config.app_tagline }}</title>
+  <meta name="description" content="Real-world obesity risk assessment with 16-feature & lifestyle-only XGBoost models, exact TreeSHAP explanations, Mifflin-St Jeor metabolism, Waist-to-Height Ratio, and SQLite progress tracking." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#assess" data-tab="assess">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>{{ config.app_name }}</strong>
+          <small>Health Risk ML • v{{ config.version }}</small>
+        </span>
+      </a>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-tab="assess" role="tab" aria-selected="true">Assessment</button>
+        <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">Progress <span id="historyCount" class="pill-count">0</span></button>
+        <button class="nav-tab" data-tab="batch" role="tab" aria-selected="false">Batch CSV</button>
+        <button class="nav-tab" data-tab="validation" role="tab" aria-selected="false">Model Validation</button>
+        <button class="nav-tab" data-tab="guide" role="tab" aria-selected="false">Clinical Guide</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-strip">
+      <div>
+        <div class="eyebrow">UCI ID #544 • Dual XGBoost + TreeSHAP • SQLite Tracking</div>
+        <h1>{{ config.app_tagline }}</h1>
+        <p class="hero-sub">Every input feeds the real 16-feature XGBoost model. See your independent <strong>Lifestyle-Only risk</strong> (without height or weight), exact <strong>TreeSHAP explanations</strong>, <strong>Mifflin-St Jeor</strong> calorie targets, and <strong>Waist-to-Height Ratio</strong>.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-chip">
+          <span class="stat-val" id="heroCvAcc">97.1%</span>
+          <span class="stat-lbl">5-Fold CV (16-feat)</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-val" id="heroLifeAcc">85.3%</span>
+          <span class="stat-lbl">Lifestyle-Only CV</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-val" id="heroCleanRows">2,087</span>
+          <span class="stat-lbl">Clean UCI Records</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: ASSESSMENT -->
+    <section id="tab-assess" class="tab-panel active">
+      <div class="predict-grid">
+        <!-- Left Input Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Full Health Profile</h2>
+              <p class="muted small">All 16 features feed both ML models and clinical formulas.</p>
+            </div>
+            <div class="unit-toggle" role="group" aria-label="Unit system">
+              <button type="button" class="unit-btn active" data-unit="metric">Metric</button>
+              <button type="button" class="unit-btn" data-unit="imperial">Imperial</button>
+            </div>
+          </div>
+
+          <form id="predictForm" novalidate>
+            <div class="section-tag">1. Body &amp; Demographics</div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label">Biological Sex</label>
+                <div class="segmented" role="radiogroup" aria-label="Biological Sex">
+                  <button type="button" class="seg-btn active" data-gender="0">Female</button>
+                  <button type="button" class="seg-btn" data-gender="1">Male</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="age">Age (years)</label>
+                <input type="number" id="age" min="10" max="100" step="1" value="28" required />
+              </div>
+            </div>
+
+            <div id="metricFields" class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="heightCm">Height (cm)</label>
+                <input type="number" id="heightCm" min="100" max="250" step="0.5" value="170" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="weightKg">Weight (kg)</label>
+                <input type="number" id="weightKg" min="25" max="250" step="0.5" value="72" required />
+              </div>
+            </div>
+
+            <div id="imperialFields" class="three-col hidden">
+              <div class="field-group">
+                <label class="field-label" for="heightFt">Height (ft)</label>
+                <input type="number" id="heightFt" min="3" max="8" step="1" value="5" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="heightIn">Inches</label>
+                <input type="number" id="heightIn" min="0" max="11" step="1" value="7" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="weightLb">Weight (lb)</label>
+                <input type="number" id="weightLb" min="55" max="550" step="1" value="159" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="waistCm">Waist <span class="muted tiny">(optional, cm)</span></label>
+                <input type="number" id="waistCm" min="40" max="200" step="0.5" placeholder="e.g. 82" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="bmiStandard">BMI Cutoff Standard</label>
+                <select id="bmiStandard">
+                  <option value="who" selected>WHO Standard (≥25 / ≥30)</option>
+                  <option value="asian">Asian / South Asian (≥23 / ≥25)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="live-bmi-strip">
+              <div>
+                <span class="muted small">Live BMI</span>
+                <strong id="liveBmiValue" class="tabular">24.9</strong>
+              </div>
+              <span id="liveBmiBadge" class="bmi-pill">Normal Weight</span>
+            </div>
+
+            <div class="section-tag">2. Eating Habits</div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="fcvc">Vegetables (1–3)</label>
+                <input type="range" id="fcvc" min="1" max="3" step="0.5" value="2" class="slider" />
+                <div class="range-val" id="fcvcLabel">2.0 • Sometimes</div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ncp">Main Meals / Day</label>
+                <select id="ncp">
+                  <option value="1">1 meal</option>
+                  <option value="2">2 meals</option>
+                  <option value="3" selected>3 meals</option>
+                  <option value="4">4 meals</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="favc">High-Calorie Food Often?</label>
+                <select id="favc">
+                  <option value="no">No</option>
+                  <option value="yes" selected>Yes</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="caec">Snacking Between Meals</label>
+                <select id="caec">
+                  <option value="no">Never</option>
+                  <option value="Sometimes" selected>Sometimes</option>
+                  <option value="Frequently">Frequently</option>
+                  <option value="Always">Always</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ch2o">Water Intake (L/day)</label>
+                <input type="number" id="ch2o" min="0.5" max="4.0" step="0.1" value="2.0" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="calc">Alcohol Frequency</label>
+                <select id="calc">
+                  <option value="no" selected>None</option>
+                  <option value="Sometimes">Sometimes</option>
+                  <option value="Frequently">Frequently</option>
+                  <option value="Always">Always</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section-tag">3. Activity &amp; History</div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="faf">Exercise Frequency (FAF)</label>
+                <select id="faf">
+                  <option value="0">0 — Sedentary</option>
+                  <option value="1" selected>1 — 1–2 days/wk</option>
+                  <option value="2">2 — 3–4 days/wk</option>
+                  <option value="3">3 — 5+ days/wk</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="tue">Screen Time (TUE)</label>
+                <select id="tue">
+                  <option value="0">0 — &lt; 1 hr/day</option>
+                  <option value="1" selected>1 — 1–3 hrs/day</option>
+                  <option value="2">2 — 3+ hrs/day</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="mtrans">Primary Transport</label>
+                <select id="mtrans">
+                  <option value="Walking">Walking</option>
+                  <option value="Bike">Cycling</option>
+                  <option value="Public_Transportation" selected>Public Transit</option>
+                  <option value="Motorbike">Motorbike</option>
+                  <option value="Automobile">Automobile</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="family_history">Family Overweight History</label>
+                <select id="family_history">
+                  <option value="no">No</option>
+                  <option value="yes" selected>Yes</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="smoke">Smoking</label>
+                <select id="smoke">
+                  <option value="no" selected>No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="scc">Track Daily Calories?</label>
+                <select id="scc">
+                  <option value="no" selected>No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section-tag">4. Goal Planner <span class="badge-subtle">Optional</span></div>
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="targetWeight">Target Weight (kg)</label>
+                <input type="number" id="targetWeight" min="35" max="200" step="0.5" placeholder="Auto (healthy bound)" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="paceKg">Weekly Pace (kg/wk)</label>
+                <select id="paceKg">
+                  <option value="0.25">0.25 kg/wk (Gentle)</option>
+                  <option value="0.5" selected>0.50 kg/wk (Recommended)</option>
+                  <option value="0.75">0.75 kg/wk (Moderate)</option>
+                  <option value="1.0">1.00 kg/wk (Upper limit)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="save-row">
+              <input type="text" id="checkinLabel" placeholder="Check-in label (e.g. Morning check-in)" value="Personal Check-In" />
+              <label class="check-inline">
+                <input type="checkbox" id="saveToDb" />
+                <span>Save to SQLite</span>
+              </label>
+            </div>
+
+            <div id="formError" class="alert-error hidden"></div>
+
+            <button type="submit" id="predictBtn" class="btn-primary btn-block">
+              <span>Run Full ML Assessment</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Results Panel -->
+        <div class="results-col">
+          <div id="resultsPlaceholder" class="card empty-state">
+            <h3>Run your assessment</h3>
+            <p class="muted">Enter your real profile and click <strong>Run Full ML Assessment</strong> for dual XGBoost predictions, exact TreeSHAP explanations, metabolism targets, and habit counterfactuals.</p>
+          </div>
+
+          <div id="resultsContent" class="hidden">
+            <!-- Dual Model Comparison Hero -->
+            <div class="dual-hero">
+              <div class="card model-card">
+                <div class="eyebrow-sm">Full 16-Feature XGBoost</div>
+                <div class="model-card-top">
+                  <h2 id="resLabel" class="res-title">—</h2>
+                  <div class="confidence-box">
+                    <span class="muted tiny">Confidence</span>
+                    <strong id="resConfidence" class="tabular">—</strong>
+                  </div>
+                </div>
+                <p id="resSummary" class="muted small"></p>
+                <div class="risk-meter-row">
+                  <span class="muted tiny">Expected Risk Index</span>
+                  <strong id="resRiskScore" class="tabular">—</strong>
+                </div>
+                <div class="bar-track"><div id="resRiskBar" class="bar-fill"></div></div>
+              </div>
+
+              <div class="card model-card lifestyle-card">
+                <div class="eyebrow-sm">Lifestyle-Only XGBoost <span class="badge-subtle">No Height / Weight</span></div>
+                <div class="model-card-top">
+                  <h2 id="lifeLabel" class="res-title">—</h2>
+                  <div class="confidence-box">
+                    <span class="muted tiny">Confidence</span>
+                    <strong id="lifeConfidence" class="tabular">—</strong>
+                  </div>
+                </div>
+                <p id="lifeNote" class="muted small"></p>
+                <div class="risk-meter-row">
+                  <span class="muted tiny">Habit-Driven Risk Index</span>
+                  <strong id="lifeRiskScore" class="tabular">—</strong>
+                </div>
+                <div class="bar-track"><div id="lifeRiskBar" class="bar-fill"></div></div>
+              </div>
+            </div>
+
+            <!-- Clinical KPI Strip -->
+            <div class="card">
+              <div class="card-header-sm">
+                <div>
+                  <h3>Clinical &amp; Metabolic Profile</h3>
+                  <p class="muted tiny" id="clinicalSources">BMI (WHO); BMR/TDEE (Mifflin-St Jeor, 1990)</p>
+                </div>
+                <div class="no-print btn-group">
+                  <button type="button" id="saveCurrentBtn" class="btn-secondary">Save Check-In</button>
+                  <button type="button" id="printReportBtn" class="btn-secondary">Print / PDF</button>
+                  <button type="button" id="exportJsonBtn" class="btn-secondary">Export JSON</button>
+                </div>
+              </div>
+
+              <div class="gauge-row">
+                <div class="gauge-wrap">
+                  <svg id="bmiGauge" viewBox="0 0 320 180" class="gauge-svg" aria-label="BMI Gauge"></svg>
+                </div>
+                <div class="kpi-grid">
+                  <div class="kpi-card">
+                    <span class="kpi-lbl">BMI &amp; Cutoff</span>
+                    <strong id="kpiBmi" class="kpi-val tabular">—</strong>
+                    <span id="kpiWho" class="kpi-sub">—</span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-lbl">Healthy Weight Range</span>
+                    <strong id="kpiHealthy" class="kpi-val tabular">—</strong>
+                    <span id="kpiWater" class="kpi-sub">—</span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-lbl">BMR / Maintenance (TDEE)</span>
+                    <strong id="kpiTdee" class="kpi-val tabular">—</strong>
+                    <span id="kpiBmr" class="kpi-sub">—</span>
+                  </div>
+                  <div class="kpi-card">
+                    <span class="kpi-lbl">Waist-to-Height Ratio</span>
+                    <strong id="kpiWhtr" class="kpi-val tabular">—</strong>
+                    <span id="kpiWhtrCat" class="kpi-sub">Add waist cm to compute</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Goal Planner & Macros -->
+              <div class="planner-strip">
+                <div>
+                  <span class="kpi-lbl">Goal Target (<span id="planMode">—</span>)</span>
+                  <strong id="planKcal" class="tabular">—</strong>
+                  <div class="muted tiny" id="planMeta">—</div>
+                </div>
+                <div class="macro-chips">
+                  <span class="macro-chip">Protein <strong id="macroP">—</strong></span>
+                  <span class="macro-chip">Carbs <strong id="macroC">—</strong></span>
+                  <span class="macro-chip">Fat <strong id="macroF">—</strong></span>
+                </div>
+              </div>
+              <div id="planNote" class="muted tiny mt-sm"></div>
+            </div>
+
+            <!-- Real TreeSHAP Explanation & Counterfactuals -->
+            <div class="two-col-wide">
+              <div class="card">
+                <div class="card-header-sm">
+                  <div>
+                    <h3>Why This Prediction? (TreeSHAP)</h3>
+                    <p class="muted tiny">Exact per-feature log-odds contributions from XGBoost <code>pred_contribs</code>.</p>
+                  </div>
+                  <div class="unit-toggle">
+                    <button type="button" class="unit-btn active" data-shap="full">16-Feat</button>
+                    <button type="button" class="unit-btn" data-shap="life">Lifestyle</button>
+                  </div>
+                </div>
+                <div id="shapBars" class="shap-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header-sm">
+                  <div>
+                    <h3>Habit Counterfactual Simulator</h3>
+                    <p class="muted tiny">Real single-habit changes tested on the Lifestyle-Only XGBoost model.</p>
+                  </div>
+                </div>
+                <div id="counterfactualList" class="cf-list"></div>
+              </div>
+            </div>
+
+            <!-- Probabilities & Weight Curve -->
+            <div class="two-col-wide">
+              <div class="card">
+                <div class="card-header-sm">
+                  <h3>7-Class Probability Breakdown</h3>
+                  <span class="muted tiny">Full 16-feature softmax</span>
+                </div>
+                <div id="probBars" class="prob-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header-sm">
+                  <h3>Weight Sensitivity Curve</h3>
+                  <span class="muted tiny">All other 15 inputs held constant</span>
+                </div>
+                <div class="chart-wrap">
+                  <svg id="whatIfChart" viewBox="0 0 420 220" class="line-svg" aria-label="Weight sensitivity chart"></svg>
+                  <div id="chartTooltip" class="chart-tooltip hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Evidence-based Action Plan -->
+            <div class="card">
+              <div class="card-header-sm">
+                <div>
+                  <h3>Data-Driven Action Plan</h3>
+                  <p class="muted small">Built from your real ML counterfactuals, clinical targets, and screening guidelines.</p>
+                </div>
+              </div>
+              <div id="tipsGrid" class="tips-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROGRESS (SQLite) -->
+    <section id="tab-progress" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Longitudinal Progress (SQLite Database)</h2>
+            <p class="muted small">Stored persistently on disk in <code>data/vitarisk.db</code>. Track real weight, BMI, waist-to-height ratio, and lifestyle risk across check-ins.</p>
+          </div>
+          <button type="button" id="clearHistoryBtn" class="btn-secondary">Clear All Saved Records</button>
+        </div>
+
+        <div id="progressChartCard" class="progress-chart-box hidden">
+          <div class="card-header-sm">
+            <h3>Weight &amp; BMI Trend Over Time</h3>
+            <span class="muted tiny">Oldest → Newest saved check-ins</span>
+          </div>
+          <svg id="progressChart" viewBox="0 0 760 220" class="line-svg"></svg>
+        </div>
+
+        <div id="historyEmpty" class="empty-state compact">
+          <p class="muted">No saved check-ins yet. Run an assessment and click <strong>Save Check-In</strong> (or check <strong>Save to SQLite</strong>) to begin tracking your real progress.</p>
+        </div>
+
+        <div id="historyTableWrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Label</th>
+                <th>Weight</th>
+                <th>BMI</th>
+                <th>WHtR</th>
+                <th>TDEE</th>
+                <th>16-Feat Class</th>
+                <th>Lifestyle Class</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH CSV -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Batch Cohort Prediction (16-Feature Model)</h2>
+            <p class="muted small">Upload any CSV with <code>gender, height_m (or Height), weight_kg (or Weight)</code> plus optional eating/activity columns. Missing optional columns are imputed using training-set medians and explicitly counted.</p>
+          </div>
+          <div class="btn-group">
+            <a class="btn-secondary" href="/api/sample-csv" download>Download UCI Sample CSV</a>
+            <button type="button" id="runSampleBatchBtn" class="btn-primary">Score Real UCI Sample (12)</button>
+          </div>
+        </div>
+
+        <label class="dropzone" for="csvFileInput" id="csvDropzone">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden />
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <strong>Click to upload a CSV file</strong>
+          <span class="muted small">or drag and drop (up to 500 records)</span>
+        </label>
+
+        <div id="batchError" class="alert-error hidden"></div>
+
+        <div id="batchResults" class="hidden">
+          <div class="batch-summary">
+            <div class="stat-chip"><span class="stat-val" id="batchTotal">0</span><span class="stat-lbl">Total Rows</span></div>
+            <div class="stat-chip"><span class="stat-val" id="batchOk">0</span><span class="stat-lbl">Predicted</span></div>
+            <div class="stat-chip"><span class="stat-val" id="batchFail">0</span><span class="stat-lbl">Errors</span></div>
+            <button type="button" id="downloadBatchCsvBtn" class="btn-secondary ml-auto">Export Predictions CSV</button>
+          </div>
+          <div id="batchDistBars" class="dist-grid"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ID</th>
+                  <th>Sex</th>
+                  <th>Age</th>
+                  <th>BMI</th>
+                  <th>Full Prediction</th>
+                  <th>Conf.</th>
+                  <th>Lifestyle Risk</th>
+                  <th>Imputed Cols</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MODEL VALIDATION (100% REAL COMPUTED METRICS) -->
+    <section id="tab-validation" class="tab-panel">
+      <div class="card" id="datasetBanner">
+        <div class="card-header-sm">
+          <div>
+            <h2>Authentic Training &amp; Validation Report</h2>
+            <p class="muted small" id="valSubtitle">Loading real metrics from models/metrics.json…</p>
+          </div>
+        </div>
+        <div id="valStats" class="val-stat-grid"></div>
+        <p id="valNote" class="muted small mt-sm"></p>
+      </div>
+
+      <div class="two-col-wide mt-gap">
+        <div class="card">
+          <div class="card-header-sm">
+            <div>
+              <h3>Real 7-Model Benchmark</h3>
+              <p class="muted tiny">Identical deduplicated 80/20 split + 5-fold stratified CV</p>
+            </div>
+          </div>
+          <div id="benchmarkBars" class="bench-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-sm">
+            <div>
+              <h3>Feature Importance</h3>
+              <p class="muted tiny">Extracted live from trained XGBoost boosters</p>
+            </div>
+            <div class="unit-toggle">
+              <button type="button" class="unit-btn active" data-impmodel="full">16-Feat</button>
+              <button type="button" class="unit-btn" data-impmodel="life">Lifestyle</button>
+            </div>
+          </div>
+          <div id="featureImpBars" class="prob-list"></div>
+        </div>
+      </div>
+
+      <div class="two-col-wide mt-gap">
+        <div class="card">
+          <div class="card-header-sm">
+            <div>
+              <h3>Confusion Matrix (Held-Out Test Set)</h3>
+              <p class="muted tiny">Rows = True class • Columns = Predicted class</p>
+            </div>
+            <div class="unit-toggle">
+              <button type="button" class="unit-btn active" data-cm="full">16-Feat</button>
+              <button type="button" class="unit-btn" data-cm="life">Lifestyle</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="confusionMatrixWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-sm">
+            <div>
+              <h3>Per-Class Performance (16-Feature Model)</h3>
+              <p class="muted tiny">Precision, Recall, F1, and held-out support</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+              </thead>
+              <tbody id="perClassBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CLINICAL GUIDE -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="guide-grid">
+        <div class="card guide-card">
+          <span class="guide-kicker">Why Dual Models?</span>
+          <h3>Full vs. Lifestyle-Only</h3>
+          <p class="muted">Because body weight and height mathematically determine BMI, a full-feature model naturally achieves ~97% CV accuracy. The <strong>Lifestyle-Only XGBoost</strong> excludes height and weight completely (~85% CV) so you can see whether your daily habits, family history, and diet resemble higher- or lower-risk cohorts.</p>
+        </div>
+        <div class="card guide-card">
+          <span class="guide-kicker">Better Than BMI Alone</span>
+          <h3>Waist-to-Height Ratio (WHtR)</h3>
+          <p class="muted">BMI cannot distinguish muscle from visceral fat. Entering your optional waist measurement calculates WHtR (<code>waist ÷ height</code>). NICE and WHO clinical guidance recommends keeping waist circumference below half your height (<strong>WHtR &lt; 0.50</strong>).</p>
+        </div>
+        <div class="card guide-card">
+          <span class="guide-kicker">Population Cutoffs</span>
+          <h3>WHO vs. Asian/South Asian BMI</h3>
+          <p class="muted">People of South and East Asian descent experience elevated diabetes and cardiovascular risk at lower BMI values. Switch the cutoff dropdown to apply the lower thresholds (<strong>23.0 overweight, 25.0 obesity</strong>) recommended for Asian populations.</p>
+        </div>
+        <div class="card guide-card">
+          <span class="guide-kicker">Metabolism Math</span>
+          <h3>Mifflin-St Jeor &amp; Safe Floors</h3>
+          <p class="muted">BMR is computed with the peer-reviewed <strong>Mifflin-St Jeor (1990)</strong> equation and scaled by an activity multiplier derived from your exercise frequency. Weight-loss targets enforce minimum clinical floors (1,200 kcal Female / 1,500 kcal Male).</p>
+        </div>
+      </div>
+
+      <div class="card disclaimer-card mt-gap">
+        <strong>Medical &amp; Dataset Limitation Notice</strong>
+        <p class="muted">The UCI ID #544 dataset combines survey responses with SMOTE-synthesized records (2,111 rows, predominantly young adults aged ~14–61 from Colombia, Peru, and Mexico). Model predictions are statistical risk screenings—<strong>not medical diagnoses</strong>. Always consult a licensed physician or registered dietitian for clinical care, especially for children, athletes, pregnancy, or chronic conditions.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>{{ config.app_name }} v{{ config.version }}</strong> — Real UCI ID #544 Models • Native XGBoost • TreeSHAP • SQLite
+      </div>
+      <div>
+        {% if config.author_name %}Developed by <strong id="authorNameFooter">{{ config.author_name }}</strong>{% if config.author_role %} • {% endif %}{% endif %}{% if config.author_role %}<span>{{ config.author_role }}</span>{% endif %}
+        {% if config.author_github %} • <a href="{{ config.author_github }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+        {% if config.author_email %} • <a href="mailto:{{ config.author_email }}">{{ config.author_email }}</a>{% endif %}
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
